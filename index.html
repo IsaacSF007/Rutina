@@ -474,6 +474,20 @@ var EX = {
     how:"Agarre un poco más ancho que los hombros, pecho arriba. Primero baja los hombros, después lleva la barra a la parte alta del pecho. Sube controlado hasta estirar.",
     err:"Echarte hacia atrás y halar con los brazos y el impulso.",
     cue:"Imagina que tus manos son ganchos y que llevas los codos a los bolsillos de atrás." },
+  dominada_asist:{ m:"Dorsales, bíceps", q:"assisted pull up machine", n:"Dominadas asistidas", eq:"maq", heavy:true, assist:true,
+    how:"Rodillas en la plataforma, agarre un poco más ancho que los hombros. Primero baja los hombros, después sube llevando el pecho hacia la barra. Baja en 2 a 3 segundos hasta estirar los brazos.",
+    err:"Poner mucha asistencia y subir rebotando, o quedarte a medio recorrido abajo.",
+    cue:"Imagina que llevas los codos a los bolsillos de atrás, no que subes con las manos.",
+    altK:"Si está ocupada", alt:"Jalón al pecho en polea, mismas series y repeticiones. Si también está ocupado, jalón a una mano arrodillado en la polea alta del cruce de poleas." },
+  remo_manc:{ m:"Dorsales, espalda media", q:"one arm dumbbell row", n:"Remo con mancuerna a una mano", eq:"manc", start:20, side:true,
+    how:"Rodilla y mano del mismo lado apoyadas en el banco, espalda recta. Lleva la mancuerna hacia la cadera con el codo pegado al cuerpo y baja lento hasta estirar. Todas las de un lado y después el otro.",
+    err:"Girar el torso para subir la mancuerna con impulso.",
+    cue:"Imagina que arrancas una podadora: el codo va hacia atrás y hacia la cadera.",
+    altK:"Alternativa en máquina", alt:"Remo en máquina con apoyo de pecho: el cojín te mantiene derecho mientras aprendes." },
+  face_pull:{ m:"Hombro posterior, espalda alta", q:"cable face pull", n:"Face pull en polea", eq:"polea",
+    how:"Cuerda en la polea a la altura de la cara. Hala hacia la frente separando las manos y abriendo los codos hacia arriba y afuera. Aprieta un segundo y suelta lento.",
+    err:"Usar mucho peso y echarte hacia atrás con el cuerpo.",
+    cue:"Imagina que haces una pose de doble bíceps al llegar atrás." },
   remo_polea:{ m:"Espalda media, dorsales", q:"seated cable row", n:"Remo sentado en polea", eq:"polea", start:45, heavy:true,
     how:"Pecho arriba, torso quieto. Lleva los codos hacia atrás pegados al cuerpo, junta las escápulas un segundo y suelta lento dejando estirar la espalda.",
     err:"Columpiarte hacia atrás y adelante con el torso.",
@@ -560,7 +574,7 @@ var DAYS = [
   { key:2, short:"M", name:"Martes", tag:"Libre", rest:true, title:"Descanso",
     notes:["Hoy el cuerpo construye lo que trabajaste ayer.","Mañana toca espalda, que es donde más concentración necesitas.","Las porciones de proteína van igual que cualquier día."] },
   { key:3, short:"X", name:"Miércoles", tag:"Pull", title:"Pull: espalda y bíceps", time:"60 a 70 min",
-    ex:[ it("jalon_recto",2,15,{act:true}), it("jalon_pecho",3,10), it("remo_polea",3,10), it("remo_apoyo",3,10), it("jalon_neutro",2,12), it("curl_barra",3,10), it("martillo",2,10), it("cardio_post",1,0) ] },
+    ex:[ it("jalon_recto",2,15,{act:true}), it("dominada_asist",3,8), it("remo_manc",3,10), it("remo_polea",3,10), it("face_pull",3,15), it("curl_barra",3,10), it("cardio_post",1,0) ] },
   { key:4, short:"J", name:"Jueves", tag:"Push", title:"Push: pecho, hombro y tríceps", time:"55 a 65 min",
     ex:[ it("press_pecho_maq",3,10), it("press_incl",3,10), it("press_hombro_maq",2,10), it("lateral_maq",3,15), it("pecdeck",2,12), it("triceps_cuerda",3,12), it("cardio_post",1,0) ] },
   { key:5, short:"V", name:"Viernes", tag:"Ligero", title:"Cardio y puntos débiles", time:"50 a 55 min", light:true,
@@ -697,7 +711,7 @@ function todayEntry(id, create){
 function prevEntry(id){ var a = state.log[id]||[]; for(var i=a.length-1;i>=0;i--){ if(a[i].d!==TODAY && real(a[i]).length) return a[i]; } return null; }
 function doneSets(id){ return real(todayEntry(id)).length; }
 function isDone(p){ return doneSets(p.id) >= p.sets; }
-function best(e, ex){ var r=real(e); if(!r.length) return null; var f = ex.eq==="cardio" ? "m" : (ex.time ? "r" : "w"); return Math.max.apply(null, r.map(function(s){ return s[f]||0; })); }
+function best(e, ex){ var r=real(e); if(!r.length) return null; var f = ex.eq==="cardio" ? "m" : (ex.time ? "r" : "w"); return (ex.assist ? Math.min : Math.max).apply(null, r.map(function(s){ return s[f]||0; })); }
 function unitOf(ex){ return state.unit + (ex.side ? " por lado" : ""); }
 function describe(e, ex){
   var r = real(e); if(!r.length) return "";
@@ -711,9 +725,10 @@ function suggest(p, prev){
     if(!r.length) return { cls:"", t:"Inclinación "+ex.ci+", velocidad "+ex.cv+", "+ex.range+" minutos." };
     return { cls:"hold", t:"Igual o un poco más que la vez pasada, dentro de "+ex.range+" minutos." };
   }
-  if(p.act) return { cls:"", t:"Liviano. No es para cansarte: es para despertar la espalda antes del jalón." };
+  if(p.act) return { cls:"", t:"Liviano. No es para cansarte: es para despertar la espalda antes de halar." };
   if(!r.length){
     if(ex.time) return { cls:"", t:"Aguanta "+p.reps+" segundos con buena forma." };
+    if(ex.assist) return { cls:"", t:"Primera vez: elige una asistencia con la que salgan "+p.reps+" repeticiones limpias y anótala. Más peso en la máquina = más ayuda." };
     return { cls:"", t: ex.start ? "Peso de partida: "+fmt(ex.start)+" "+unitOf(ex)+". Busca "+p.sets+" × "+p.reps+"." : "Primera vez: elige un peso con el que salgan "+p.reps+" repeticiones limpias y anótalo." };
   }
   var full = r.length >= p.sets, minR = Math.min.apply(null, r.map(function(s){ return s.r||0; }));
@@ -722,6 +737,11 @@ function suggest(p, prev){
     return { cls:"hold", t:"Repite hasta aguantar "+p.reps+" s en todas las series." };
   }
   var w = Math.max.apply(null, r.map(function(s){ return s.w||0; }));
+  if(ex.assist){
+    w = Math.min.apply(null, r.map(function(s){ return s.w||0; }));
+    if(RL.needsBump(r, p.reps, p.sets)) return { cls:"up", t:"Completaste todo con "+fmt(w)+" "+unitOf(ex)+" de ayuda. Hoy baja la asistencia a la siguiente placa: menos ayuda es más difícil." };
+    return { cls:"hold", t:"Repite con "+fmt(w)+" "+unitOf(ex)+" de ayuda hasta completar "+p.sets+" × "+p.reps+". Ahí bajas la asistencia." };
+  }
   if(RL.needsBump(r, p.reps, p.sets)){
     if(ex.eq==="manc"){ var inc = state.unit==="kg" ? 2 : 5; return { cls:"up", t:"Completaste todas las series y repeticiones con "+fmt(w)+". Hoy sube a "+fmt(w+inc)+" "+state.unit+"." }; }
     return { cls:"up", t:"Completaste todas las series y repeticiones con "+fmt(w)+" "+unitOf(ex)+". Hoy sube al siguiente peso." };
@@ -774,7 +794,7 @@ function card(p, n){
   var dose = ex.eq==="cardio" ? ex.range+" min · inclinación "+ex.ci+" · velocidad "+ex.cv : p.sets+" × "+p.reps+(ex.time?" s":"")+" · descanso "+mmss(p.rest);
   if(prev && ex.eq!=="cardio" && !ex.time && !open) dose += ' · <b class="lastw">'+fmt(best(prev, ex))+" "+state.unit+'</b>';
   var h = '<article class="card'+(open?" open":"")+(open&&justOpen===id?" opening":"")+(done?" done":"")+'"><button type="button" class="chead" data-act="open" data-id="'+id+'" aria-expanded="'+open+'">'
-    +'<span class="idx">'+(p.act?"0":n)+'</span><span><span class="cname">'+ex.n+'</span><span class="cmeta"><span class="badge '+ex.eq+'">'+(p.act?"Activación":EQ[ex.eq])+'</span>'+(p.plus?'<span class="badge plus">+1 serie</span>':"")+(bump?'<span class="badge bump">Sube el peso</span>':"")+dose+'</span></span>'
+    +'<span class="idx">'+(p.act?"0":n)+'</span><span><span class="cname">'+ex.n+'</span><span class="cmeta"><span class="badge '+ex.eq+'">'+(p.act?"Activación":EQ[ex.eq])+'</span>'+(p.plus?'<span class="badge plus">+1 serie</span>':"")+(bump?'<span class="badge bump">'+(ex.assist?"Baja la ayuda":"Sube el peso")+'</span>':"")+dose+'</span></span>'
     +'<span class="count">'+(done?CHECK:doneSets(id)+"/"+p.sets)+'</span></button>';
   if(!open) return h+'</article>';
   var sg = suggest(p, prev), ef = effort(p);
@@ -879,7 +899,7 @@ function viewGuia(){
   h += '<details open><summary>Rotación</summary><ul><li>La app no depende del día de la semana: te muestra <b>tu próximo entreno</b> en este orden: hombros y brazos, pull, push, cardio, piernas.</li><li>Si faltas un día, no se pierde nada: cuando vuelvas, sigues donde quedaste.</li><li>La meta son 5 entrenos por semana, de lunes a domingo. Puedes tocar otro entreno arriba si hoy prefieres cambiar.</li></ul></details>';
   h += '<details><summary>Fases</summary><ul><li><b>Fase 1, hasta el 15 de noviembre:</b> todas las series con 2 a 3 repeticiones en el tanque.</li><li><b>Fase 2, desde el 16 de noviembre:</b> 1 serie más en los 2 primeros ejercicios de cada día, y la última serie de cada ejercicio a 1 repetición del fallo.</li><li>La app cambia sola el 16. El viernes se queda igual porque es el día ligero, y en miércoles la activación no cuenta como primer ejercicio.</li></ul></details>';
   h += '<details><summary>Cuándo subir el peso</summary><ul><li>Si completas todas las series y todas las repeticiones, la próxima sesión la app te dice que subas.</li><li>Si te faltó alguna repetición, repites el mismo peso hasta completarlas.</li><li>Subir significa la siguiente placa de la máquina o el siguiente par de mancuernas, lo mínimo posible.</li></ul></details>';
-  h += '<details><summary>Descansos y cardio</summary><ul><li><b>Descanso:</b> 1:30 entre series. 2:00 en piernas y en los pesados (jalón al pecho, remo en polea, press de pecho). El cronómetro arranca solo al marcar la serie.</li><li><b>Calentamiento:</b> 5 min de caminadora a 3 % y 5 km/h, y 1 serie ligera del primer ejercicio.</li><li><b>Cardio de los días de pesas:</b> al final, 10 a 15 min, inclinación 5, velocidad 4.5.</li><li><b>Viernes:</b> caminadora inclinada 25 a 30 min, primero.</li></ul></details>';
+  h += '<details><summary>Descansos y cardio</summary><ul><li><b>Descanso:</b> 1:30 entre series. 2:00 en piernas y en los pesados (dominadas asistidas, remo en polea, press de pecho). El cronómetro arranca solo al marcar la serie.</li><li><b>Calentamiento:</b> 5 min de caminadora a 3 % y 5 km/h, y 1 serie ligera del primer ejercicio.</li><li><b>Cardio de los días de pesas:</b> al final, 10 a 15 min, inclinación 5, velocidad 4.5.</li><li><b>Viernes:</b> caminadora inclinada 25 a 30 min, primero.</li></ul></details>';
   h += '<details><summary>Comida</summary><ul><li>5 a 6 porciones de proteína al día.</li><li>Carbohidrato a la mitad en todas las comidas, menos en la de antes de entrenar.</li><li>Cero calorías en bebidas.</li></ul></details>';
   h += '<section class="sec"><h2>Ajustes</h2><div class="box"><div class="setting"><span>Unidad de peso</span><span class="seg"><button type="button" data-act="unit" data-u="lb" aria-pressed="'+(state.unit==="lb")+'">lb</button><button type="button" data-act="unit" data-u="kg" aria-pressed="'+(state.unit==="kg")+'">kg</button></span></div>'
     +'<div class="setting"><span class="sync '+(sync==="cloud"?"cloud":"")+'" id="syncline"><i></i><span>'+syncText()+'</span></span></div>'
