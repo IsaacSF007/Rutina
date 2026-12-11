@@ -574,7 +574,7 @@ var DAYS = [
   { key:2, short:"M", name:"Martes", tag:"Libre", rest:true, title:"Descanso",
     notes:["Hoy el cuerpo construye lo que trabajaste ayer.","Mañana toca espalda, que es donde más concentración necesitas.","Las porciones de proteína van igual que cualquier día."] },
   { key:3, short:"X", name:"Miércoles", tag:"Pull", title:"Pull: espalda y bíceps", time:"60 a 70 min",
-    ex:[ it("jalon_recto",2,15,{act:true}), it("dominada_asist",3,8), it("remo_manc",3,10), it("remo_polea",3,10), it("face_pull",3,15), it("curl_barra",3,10), it("cardio_post",1,0) ] },
+    ex:[ it("jalon_recto",1,15,{act:true}), it("dominada_asist",3,8), it("remo_apoyo",3,10), it("remo_polea",3,10), it("face_pull",3,15), it("curl_barra",3,10), it("cardio_post",1,0) ] },
   { key:4, short:"J", name:"Jueves", tag:"Push", title:"Push: pecho, hombro y tríceps", time:"55 a 65 min",
     ex:[ it("press_pecho_maq",3,10), it("press_incl",3,10), it("press_hombro_maq",2,10), it("lateral_maq",3,15), it("pecdeck",2,12), it("triceps_cuerda",3,12), it("cardio_post",1,0) ] },
   { key:5, short:"V", name:"Viernes", tag:"Ligero", title:"Cardio y puntos débiles", time:"50 a 55 min", light:true,
@@ -626,6 +626,12 @@ function normalize(s){
   b.body = Array.isArray(s.body) ? s.body : [];
   b.food = s.food && typeof s.food==="object" ? s.food : {};
   b.bk = typeof s.bk==="string" ? s.bk : "";
+  /* El remo del Pull pasó de mancuerna a máquina con apoyo (dic 2026): lo anotado como mancuerna se hizo en máquina */
+  if(Array.isArray(b.log.remo_manc) && b.log.remo_manc.length){
+    var merged = (Array.isArray(b.log.remo_apoyo) ? b.log.remo_apoyo : []).concat(b.log.remo_manc);
+    merged.sort(function(x,y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
+    b.log.remo_apoyo = merged; delete b.log.remo_manc;
+  }
   return b;
 }
 var state = blank();

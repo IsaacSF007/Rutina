@@ -5,7 +5,7 @@ const fx = require("./fixture.json");
 const DAYS = [
   { key:0, rest:true }, { key:2, rest:true },
   { key:1, ex:["press_hombro_maq","lateral_maq","pecdeck_rev","curl_maq","triceps_cuerda","triceps_cabeza","plancha","cardio_post"].map(id=>({id})) },
-  { key:3, ex:["jalon_recto","dominada_asist","remo_manc","remo_polea","face_pull","curl_barra","cardio_post"].map(id=>({id})) },
+  { key:3, ex:["jalon_recto","dominada_asist","remo_apoyo","remo_polea","face_pull","curl_barra","cardio_post"].map(id=>({id})) },
   { key:4, ex:["press_pecho_maq","press_incl","press_hombro_maq","lateral_maq","pecdeck","triceps_cuerda","cardio_post"].map(id=>({id})) },
   { key:5, ex:["cardio_largo","lateral_maq","jalon_recto","crunch"].map(id=>({id})) },
   { key:6, ex:["prensa_pie","prensa_sentada","ext_cuad","curl_femoral","hip_thrust","pantorrilla","abs_maq","cardio_post"].map(id=>({id})) }

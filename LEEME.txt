@@ -12,8 +12,8 @@ Publicar en GitHub Pages:
 5. Espera 1 a 2 minutos. La direccion es https://TU-USUARIO.github.io/rutina/
 6. Abrela en Safari > Compartir > Agregar a inicio.
 
-Para actualizar la app despues: sube los archivos nuevos y sube el numero de "rutina-v6" en sw.js.
+Para actualizar la app despues: sube los archivos nuevos y sube el numero de "rutina-v7" en sw.js.
 
 Pruebas (opcional, en computadora): node --test tests/*.test.js  y  STEPS=34 python3 tests/smoke.py
-IMPORTANTE: index.html y logic.js siempre se suben juntos, y cada vez se sube el numero de "rutina-v6" en sw.js.
+IMPORTANTE: index.html y logic.js siempre se suben juntos, y cada vez se sube el numero de "rutina-v7" en sw.js.
 Las pruebas usan tests/fixture.json: copia ahi un respaldo exportado desde la app (no se sube a GitHub).
