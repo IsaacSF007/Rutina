@@ -5,7 +5,8 @@
   function parse(k){ var q = k.split("-"); return new Date(+q[0], +q[1]-1, +q[2]); }
   function key(d){ function p(n){ return (n<10?"0":"")+n; } return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
   function idsOn(log, date){
-    return Object.keys(log||{}).filter(function(id){ return (log[id]||[]).some(function(e){ return e.d===date && real(e).length; }); });
+    /* Un plan B ("id_b") cuenta como su ejercicio original */
+    return Object.keys(log||{}).filter(function(id){ return (log[id]||[]).some(function(e){ return e.d===date && real(e).length; }); }).map(function(id){ return id.replace(/_b$/, ""); });
   }
   function sessionDates(log){
     var seen = {};

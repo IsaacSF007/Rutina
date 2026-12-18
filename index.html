@@ -114,6 +114,10 @@ h2{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;margi
 .set.miss input.need{border-color:var(--accent)}
 .how{font-size:14.5px}
 .how .k,.alt .k{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.planbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:56px;padding:10px 14px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:15px;text-align:left}
+.planbtn .k{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.planbtn.on{border-style:solid;border-color:var(--accent);background:var(--raised)}
+.badge.planb{background:var(--accent);color:var(--accent-ink)}
 .alt{border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-size:14px}
 .alt strong{font-weight:700}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -611,9 +615,100 @@ function plan(k){
   return d.ex.map(function(x){
     var ex = EX[x.id], sets = x.sets, plus = false, strength = ex.eq!=="cardio" && !x.act && !ex.time;
     if(strength && !d.light){ if(elig < 2 && PHASE2){ sets++; plus = true; } elig++; }
-    var rest = ex.eq==="cardio" ? 0 : (x.rest || ((d.legs || ex.heavy) ? 120 : 90));
-    return { id:x.id, ex:ex, sets:sets, reps:x.reps, rest:rest, act:!!x.act, plus:plus, light:!!d.light };
+    var rest = ex.eq==="cardio" ? 0 : (x.rest || ((d.legs || ex.heavy) ? 120 : 90)), id = x.id, reps = x.reps, isB = useB(x.id);
+    if(isB){ id = ex.bid; ex = EX[id]; if(ex.reps) reps = ex.reps; }
+    return { id:id, base:x.id, b:isB, ex:ex, sets:sets, reps:reps, rest:rest, act:!!x.act, plus:plus, light:!!d.light };
   });
+}
+
+/* ---------- Plan B: cuando la máquina está ocupada ---------- */
+var PLANB = {
+  press_hombro_maq:{ n:"Press de hombro de pie con mancuernas", eq:"manc", m:"Hombro frontal y lateral", q:"standing dumbbell shoulder press", start:15,
+    how:"De pie, pies al ancho de la cadera, mancuernas a la altura de las orejas. Empuja hacia arriba sin chocarlas y baja en 2 segundos. Anota el peso de una mancuerna.",
+    err:"Echar la cadera hacia adelante y arquear la espalda para subir.", cue:"Aprieta glúteos y abdomen como si fueras una tabla." },
+  lateral_maq:{ n:"Elevaciones laterales con mancuernas", eq:"manc", m:"Hombro lateral", q:"dumbbell lateral raise", start:10,
+    how:"De pie, codos apenas doblados. Sube hasta la altura del hombro con el codo guiando y baja en 2 segundos. Anota el peso de una mancuerna.",
+    err:"Balancear el cuerpo o subir por encima del hombro.", cue:"Echa agua de dos jarras hacia los lados." },
+  pecdeck_rev:{ n:"Pájaros con mancuernas", eq:"manc", m:"Hombro posterior, espalda alta", q:"bent over dumbbell reverse fly", start:10,
+    how:"De pie, inclinado hacia adelante con la espalda recta y rodillas suaves. Abre los brazos casi rectos hacia los lados y baja lento. Anota el peso de una mancuerna.",
+    err:"Encoger los hombros hacia las orejas o usar impulso.", cue:"Abre unas alas grandes." },
+  face_pull:{ n:"Pájaros con mancuernas", eq:"manc", m:"Hombro posterior, espalda alta", q:"bent over dumbbell reverse fly", start:10,
+    how:"De pie, inclinado hacia adelante con la espalda recta y rodillas suaves. Abre los brazos casi rectos hacia los lados, aprieta un segundo atrás y baja lento. Anota el peso de una mancuerna.",
+    err:"Encoger los hombros hacia las orejas o usar impulso.", cue:"Junta las escápulas como si sostuvieras un lápiz entre ellas." },
+  curl_maq:{ n:"Curl con mancuernas de pie", eq:"manc", m:"Bíceps", q:"standing dumbbell curl", start:15,
+    how:"Codos pegados al costado. Sube girando la palma hacia arriba y baja en 2 a 3 segundos. Anota el peso de una mancuerna.",
+    err:"Echar la espalda hacia atrás para subir.", cue:"Tus codos están clavados a las costillas." },
+  curl_barra:{ n:"Curl con mancuernas de pie", eq:"manc", m:"Bíceps", q:"standing dumbbell curl", start:20,
+    how:"Codos pegados al costado. Sube girando la palma hacia arriba y baja en 2 a 3 segundos. Anota el peso de una mancuerna: 20 lb cada una equivale a tu barra de 40.",
+    err:"Echar la espalda hacia atrás para subir.", cue:"Tus codos están clavados a las costillas." },
+  triceps_cuerda:{ n:"Patada de tríceps con mancuerna", eq:"manc", m:"Tríceps", q:"dumbbell tricep kickback", start:15, side:true,
+    how:"Inclinado hacia adelante, una mano en la rodilla. Codo pegado al cuerpo y fijo: estira el brazo hacia atrás, aprieta un segundo y vuelve lento. Todas de un brazo y luego el otro.",
+    err:"Mover el codo o columpiar la mancuerna.", cue:"Tu brazo es una bisagra: solo se mueve del codo para abajo." },
+  triceps_cabeza:{ n:"Extensión sobre la cabeza con una mancuerna", eq:"manc", m:"Tríceps (cabeza larga)", q:"standing overhead dumbbell tricep extension", start:20,
+    how:"De pie, una mancuerna con las dos manos arriba de la cabeza. Baja detrás de la cabeza doblando solo los codos hasta sentir el estirón y sube.",
+    err:"Abrir los codos hacia los lados o arquear la espalda.", cue:"Codos apuntando al techo, cerca de las orejas." },
+  plancha:{ n:"Dead bug en el piso", eq:"cuerpo", bw:true, reps:12, m:"Abdomen, core", q:"dead bug exercise",
+    how:"Boca arriba, brazos al techo y rodillas a 90 grados. Estira un brazo y la pierna contraria sin despegar la espalda baja del piso, vuelve y cambia. Cuenta las de los dos lados juntos.",
+    err:"Despegar la espalda baja del piso.", cue:"Aplasta una uva con la espalda baja." },
+  jalon_recto:{ n:"Pullover con mancuerna en el piso", eq:"manc", m:"Dorsales", q:"floor dumbbell pullover", start:15,
+    how:"Acostado en el piso, mancuerna con las dos manos arriba del pecho y brazos casi rectos. Llévala en arco hacia atrás de la cabeza hasta casi tocar el piso y vuelve apretando debajo de las axilas.",
+    err:"Doblar los codos y convertirlo en un tríceps.", cue:"Lleva las manos de vuelta a las caderas con los brazos tiesos." },
+  dominada_asist:{ n:"Jalón al pecho", eq:"polea", m:"Dorsales, bíceps", q:"lat pulldown", start:70,
+    how:"Agarre un poco más ancho que los hombros, pecho arriba. Primero baja los hombros, después lleva la barra a la parte alta del pecho y sube controlado. Si también está ocupado, jalón a una mano en el cruce de poleas.",
+    err:"Echarte hacia atrás y halar con los brazos.", cue:"Codos a los bolsillos de atrás." },
+  remo_apoyo:{ n:"Remo inclinado con mancuernas", eq:"manc", m:"Espalda media", q:"bent over dumbbell row", start:20,
+    how:"De pie, inclinado hacia adelante con la espalda recta y rodillas suaves. Lleva las dos mancuernas hacia la cadera con los codos pegados y baja lento. Anota el peso de una mancuerna.",
+    err:"Redondear la espalda o pararte derecho para subir el peso.", cue:"Codazo hacia atrás con los dos brazos." },
+  remo_polea:{ n:"Remo con barra inclinado", eq:"barra", m:"Espalda media, dorsales", q:"bent over barbell row", start:40,
+    how:"De pie con una barra fija, inclinado hacia adelante con la espalda recta. Lleva la barra a la parte baja del abdomen, aprieta un segundo y baja lento.",
+    err:"Redondear la espalda o subir el torso con cada repetición.", cue:"Aprieta un lápiz entre las escápulas arriba." },
+  press_pecho_maq:{ n:"Press con mancuernas en banco plano", eq:"manc", m:"Pecho, tríceps", q:"dumbbell bench press", start:20,
+    how:"Acostado, escápulas juntas y pies firmes. Baja las mancuernas a los lados del pecho con los codos a 45 grados y sube juntándolas. Anota el peso de una mancuerna. Sin banco libre: haz las flexiones del pec deck.",
+    err:"Abrir los codos en cruz.", cue:"Junta los bíceps al subir." },
+  press_incl:{ n:"Press inclinado con mancuernas", eq:"manc", m:"Pecho superior", q:"incline dumbbell press", start:15,
+    how:"Banco a 30 grados, codos a 45 grados del cuerpo. Baja a los lados del pecho y sube juntándolas sin chocarlas. Anota el peso de una mancuerna.",
+    err:"Banco muy alto: ahí trabaja el hombro y no el pecho.", cue:"Empuja hacia tu barbilla." },
+  pecdeck:{ n:"Flexiones", eq:"cuerpo", bw:true, m:"Pecho", q:"push up form",
+    how:"Manos un poco más abiertas que los hombros, cuerpo recto de cabeza a talones. Baja hasta casi tocar el piso con el pecho y sube. Si no llegas a 8, apoya las manos en algo alto.",
+    err:"Dejar caer la cadera o bajar a medias.", cue:"Empuja el piso lejos de ti." },
+  crunch:{ n:"Elevaciones de rodillas colgado", eq:"cuerpo", bw:true, m:"Abdomen", q:"hanging knee raise",
+    how:"Colgado de la barra de dominadas, sube las rodillas al pecho enrollando la pelvis y baja lento sin columpiarte.",
+    err:"Balancearte para subir.", cue:"Lleva el ombligo hacia la espalda." },
+  abs_maq:{ n:"Crunch y bicicleta en el piso", eq:"cuerpo", bw:true, m:"Abdomen, oblicuos", q:"bicycle crunch",
+    how:"Una serie de crunch (enrolla el torso hacia las rodillas) y otra de bicicleta (codo a la rodilla contraria). Lento y sin halar el cuello.",
+    err:"Halar la cabeza con las manos.", cue:"Acerca las costillas al ombligo." },
+  prensa_pie:{ n:"Sentadilla goblet con mancuerna", eq:"manc", m:"Cuádriceps, glúteo", q:"goblet squat", start:25,
+    how:"Mancuerna pegada al pecho, pies al ancho de los hombros. Baja como sentándote en una silla, pecho arriba, y sube empujando con todo el pie.",
+    err:"Dejar que las rodillas se metan hacia adentro.", cue:"Abre el piso con los pies." },
+  prensa_sentada:{ n:"Zancadas caminando con mancuernas", eq:"manc", m:"Cuádriceps, glúteo", q:"walking dumbbell lunges", start:15, side:true,
+    how:"Paso largo, baja hasta que la rodilla de atrás casi toque el piso y avanza con la otra pierna. Cuenta las repeticiones de una pierna. Anota el peso de una mancuerna.",
+    err:"Pasos cortos que cargan todo en la rodilla de adelante.", cue:"Baja recto, como en un ascensor." },
+  ext_cuad:{ n:"Sentadilla goblet con talones elevados", eq:"manc", m:"Cuádriceps", q:"heel elevated goblet squat", start:20,
+    how:"Talones sobre un disco, mancuerna pegada al pecho. Baja profundo con el torso derecho dejando que las rodillas vayan hacia adelante y sube.",
+    err:"Inclinar el torso hacia adelante.", cue:"Mantén el pecho mirando al frente." },
+  curl_femoral:{ n:"Peso muerto rumano con mancuernas", eq:"manc", m:"Isquiotibiales", q:"dumbbell romanian deadlift", start:20,
+    how:"Rodillas apenas dobladas. Lleva la cadera hacia atrás con las mancuernas rozando las piernas y la espalda recta, hasta sentir el estirón atrás del muslo, y sube apretando glúteos.",
+    err:"Redondear la espalda o doblar mucho las rodillas.", cue:"Cierra una puerta con el trasero." },
+  hip_thrust:{ n:"Puente de glúteo en el piso con peso", eq:"manc", m:"Glúteo", q:"weighted glute bridge", start:25,
+    how:"Acostado, pies cerca del trasero y una mancuerna o disco sobre la cadera. Sube la cadera hasta quedar en línea, aprieta un segundo y baja.",
+    err:"Arquear la espalda baja en vez de apretar el glúteo.", cue:"Aprieta una moneda entre los glúteos arriba." },
+  pantorrilla:{ n:"Pantorrillas de pie en un escalón", eq:"manc", m:"Pantorrillas", q:"standing dumbbell calf raise", start:20,
+    how:"Punta de los pies en un escalón o disco, mancuernas a los lados. Baja el talón hasta estirar, pausa y sube hasta la punta. Anota el peso de una mancuerna.",
+    err:"Rebotar con medio recorrido.", cue:"Ponte de puntillas para ver por encima de una pared." },
+  cardio_post:{ n:"Bicicleta estática", eq:"cardio", m:"Cardio", q:"stationary bike", ci:5, cv:70, cm:12, range:"10–15", lbl:["Nivel","RPM","Minutos"],
+    how:"Si la caminadora está llena: bicicleta estática o elíptica a ritmo constante. Debes poder decir frases cortas, pero no conversar cómodo.",
+    err:"Pedalear sin resistencia.", cue:"Ritmo de frases cortas." },
+  cardio_largo:{ n:"Bicicleta estática", eq:"cardio", m:"Cardio", q:"stationary bike", ci:5, cv:70, cm:25, range:"25–30", lbl:["Nivel","RPM","Minutos"],
+    how:"Si la caminadora está llena: bicicleta estática o elíptica, 25 a 30 minutos seguidos. Sube un nivel cuando puedas conversar cómodo.",
+    err:"Salir muy rápido y bajar el ritmo a la mitad.", cue:"Ritmo de frases cortas." }
+};
+Object.keys(PLANB).forEach(function(id){ if(!EX[id]) return; var b = PLANB[id]; b.of = id; EX[id+"_b"] = b; EX[id].bid = id+"_b"; });
+var bOn = {};
+function useB(id){
+  if(!EX[id] || !EX[id].bid) return false;
+  if(bOn[id]!=null) return bOn[id];
+  var eb = todayEntry(id+"_b"), ea = todayEntry(id);
+  return !!(eb && real(eb).length && !(ea && real(ea).length));
 }
 
 /* ---------- Estado y guardado ---------- */
@@ -717,21 +812,28 @@ function todayEntry(id, create){
 function prevEntry(id){ var a = state.log[id]||[]; for(var i=a.length-1;i>=0;i--){ if(a[i].d!==TODAY && real(a[i]).length) return a[i]; } return null; }
 function doneSets(id){ return real(todayEntry(id)).length; }
 function isDone(p){ return doneSets(p.id) >= p.sets; }
-function best(e, ex){ var r=real(e); if(!r.length) return null; var f = ex.eq==="cardio" ? "m" : (ex.time ? "r" : "w"); return (ex.assist ? Math.min : Math.max).apply(null, r.map(function(s){ return s[f]||0; })); }
+function best(e, ex){ var r=real(e); if(!r.length) return null; var f = ex.eq==="cardio" ? "m" : ((ex.time || ex.bw) ? "r" : "w"); return (ex.assist ? Math.min : Math.max).apply(null, r.map(function(s){ return s[f]||0; })); }
 function unitOf(ex){ return state.unit + (ex.side ? " por lado" : ""); }
 function describe(e, ex){
   var r = real(e); if(!r.length) return "";
-  if(ex.eq==="cardio"){ var c=r[0]; return fmt(c.m)+" min · inclinación "+fmt(c.i)+" · velocidad "+fmt(c.v); }
+  if(ex.eq==="cardio"){ var c=r[0]; return ex.lbl ? fmt(c.m)+" min · nivel "+fmt(c.i)+" · "+fmt(c.v)+" rpm" : fmt(c.m)+" min · inclinación "+fmt(c.i)+" · velocidad "+fmt(c.v); }
   if(ex.time) return r.map(function(s){ return fmt(s.r)+" s"; }).join(" · ");
+  if(ex.bw) return r.map(function(s){ return fmt(s.r); }).join(" · ")+" reps";
   return r.map(function(s){ return fmt(s.w)+" × "+fmt(s.r); }).join(" · ")+" "+unitOf(ex);
 }
 function suggest(p, prev){
   var ex = p.ex, r = real(prev);
   if(ex.eq==="cardio"){
-    if(!r.length) return { cls:"", t:"Inclinación "+ex.ci+", velocidad "+ex.cv+", "+ex.range+" minutos." };
+    if(!r.length) return { cls:"", t: ex.lbl ? "Nivel "+ex.ci+", unas "+ex.cv+" rpm, "+ex.range+" minutos." : "Inclinación "+ex.ci+", velocidad "+ex.cv+", "+ex.range+" minutos." };
     return { cls:"hold", t:"Igual o un poco más que la vez pasada, dentro de "+ex.range+" minutos." };
   }
   if(p.act) return { cls:"", t:"Liviano. No es para cansarte: es para despertar la espalda antes de halar." };
+  if(ex.bw){
+    if(!r.length) return { cls:"", t:"Haz las que salgan limpias, buscando "+p.reps+" por serie. Anota cuántas sacaste." };
+    var mr = Math.min.apply(null, r.map(function(s){ return s.r||0; }));
+    if(r.length >= p.sets && mr >= p.reps) return { cls:"up", t:"Completaste todo. Hoy suma 2 repeticiones por serie o bájalas más lento." };
+    return { cls:"hold", t:"Busca 1 repetición más por serie que la vez pasada." };
+  }
   if(!r.length){
     if(ex.time) return { cls:"", t:"Aguanta "+p.reps+" segundos con buena forma." };
     if(ex.assist) return { cls:"", t:"Primera vez: elige una asistencia con la que salgan "+p.reps+" repeticiones limpias y anótala. Más peso en la máquina = más ayuda." };
@@ -790,21 +892,26 @@ function setRow(p, i, entry, prev){
   function inp(f, label, ph, val){ return '<label class="field"><span>'+label+'</span><input inputmode="decimal" autocomplete="off" id="in-'+id+'-'+i+'-'+f+'" data-draft="'+id+'|'+i+'|'+f+'" placeholder="'+(ph==null?"":ph)+'" value="'+(val==null?"":val)+'"'+(on?" disabled":"")+'></label>'; }
   var last = PHASE2 && !p.light && !p.act && !ex.time && ex.eq!=="cardio" && i===p.sets-1;
   var btn = '<button type="button" class="ok'+(justSet===id+"|"+i?" just":"")+'" data-act="set" data-id="'+id+'" data-i="'+i+'" aria-pressed="'+on+'" aria-label="'+(on?"Desmarcar":"Marcar")+' serie '+(i+1)+'">'+CHECK+'</button>';
-  if(ex.eq==="cardio") return '<div class="set three">'+inp("i","Inclin.", ps?fmt(ps.i):ex.ci, on?fmt(s.i):dr.i)+inp("v","Veloc.", ps?fmt(ps.v):ex.cv, on?fmt(s.v):dr.v)+inp("m","Minutos", ps?fmt(ps.m):ex.cm, on?fmt(s.m):dr.m)+btn+'</div>';
+  var L = ex.lbl || ["Inclin.","Veloc.","Minutos"];
+  if(ex.bw) return '<div class="set one'+(last?" last":"")+'"><span class="n">'+(i+1)+'</span>'+inp("r", last?"Reps · al límite":"Reps", ps?fmt(ps.r):p.reps, on?fmt(s.r):dr.r)+btn+'</div>';
+  if(ex.eq==="cardio") return '<div class="set three">'+inp("i",L[0], ps?fmt(ps.i):ex.ci, on?fmt(s.i):dr.i)+inp("v",L[1], ps?fmt(ps.v):ex.cv, on?fmt(s.v):dr.v)+inp("m",L[2], ps?fmt(ps.m):ex.cm, on?fmt(s.m):dr.m)+btn+'</div>';
   if(ex.time) return '<div class="set one"><span class="n">'+(i+1)+'</span>'+inp("r","Segundos", ps?fmt(ps.r):p.reps, on?fmt(s.r):dr.r)+btn+'</div>';
   return '<div class="set'+(last?" last":"")+'"><span class="n">'+(i+1)+'</span>'+inp("w","Peso "+state.unit, ps?fmt(ps.w):(ex.start?fmt(ex.start):""), on?fmt(s.w):dr.w)+inp("r", last?"Reps · al límite":"Reps", p.reps, on?fmt(s.r):dr.r)+btn+'</div>';
 }
 function card(p, n){
   var id = p.id, ex = p.ex, entry = todayEntry(id), prev = prevEntry(id), done = isDone(p), open = openEx===id;
-  var bump = !done && prev && ex.eq!=="cardio" && !ex.time && !p.act && RL.needsBump(real(prev), p.reps, p.sets);
-  var dose = ex.eq==="cardio" ? ex.range+" min · inclinación "+ex.ci+" · velocidad "+ex.cv : p.sets+" × "+p.reps+(ex.time?" s":"")+" · descanso "+mmss(p.rest);
-  if(prev && ex.eq!=="cardio" && !ex.time && !open) dose += ' · <b class="lastw">'+fmt(best(prev, ex))+" "+state.unit+'</b>';
+  var bump = !done && prev && ex.eq!=="cardio" && !ex.time && !ex.bw && !p.act && RL.needsBump(real(prev), p.reps, p.sets);
+  var dose = ex.eq==="cardio" ? (ex.lbl ? ex.range+" min · nivel "+ex.ci : ex.range+" min · inclinación "+ex.ci+" · velocidad "+ex.cv) : p.sets+" × "+p.reps+(ex.time?" s":"")+" · descanso "+mmss(p.rest);
+  if(prev && ex.eq!=="cardio" && !ex.time && !ex.bw && !open) dose += ' · <b class="lastw">'+fmt(best(prev, ex))+" "+state.unit+'</b>';
   var h = '<article class="card'+(open?" open":"")+(open&&justOpen===id?" opening":"")+(done?" done":"")+'"><button type="button" class="chead" data-act="open" data-id="'+id+'" aria-expanded="'+open+'">'
-    +'<span class="idx">'+(p.act?"0":n)+'</span><span><span class="cname">'+ex.n+'</span><span class="cmeta"><span class="badge '+ex.eq+'">'+(p.act?"Activación":EQ[ex.eq])+'</span>'+(p.plus?'<span class="badge plus">+1 serie</span>':"")+(bump?'<span class="badge bump">'+(ex.assist?"Baja la ayuda":"Sube el peso")+'</span>':"")+dose+'</span></span>'
+    +'<span class="idx">'+(p.act?"0":n)+'</span><span><span class="cname">'+ex.n+'</span><span class="cmeta"><span class="badge '+ex.eq+'">'+(p.act?"Activación":EQ[ex.eq])+'</span>'+(p.b?'<span class="badge planb">Plan B</span>':"")+(p.plus?'<span class="badge plus">+1 serie</span>':"")+(bump?'<span class="badge bump">'+(ex.assist?"Baja la ayuda":"Sube el peso")+'</span>':"")+dose+'</span></span>'
     +'<span class="count">'+(done?CHECK:doneSets(id)+"/"+p.sets)+'</span></button>';
   if(!open) return h+'</article>';
-  var sg = suggest(p, prev), ef = effort(p);
-  h += '<div class="cbody"><div class="plan"><span class="k">La vez pasada'+(prev?" · "+dlabel(prev.d):"")+'</span><span>'+(prev ? describe(prev, ex) : "Todavía no hay registro")+'</span><span class="k" style="margin-top:4px">Hoy</span><span class="go '+sg.cls+'">'+sg.t+'</span>'+(ef?'<span class="ef">'+ef+'</span>':"")+'</div>';
+  var sg = suggest(p, prev), ef = effort(p), BX = EX[p.base] && EX[p.base].bid ? EX[EX[p.base].bid] : null;
+  h += '<div class="cbody">';
+  if(BX) h += p.b ? '<button type="button" class="planbtn on" data-act="planb" data-id="'+p.base+'"><span class="k">Haciendo el plan B</span>Volver a '+EX[p.base].n+'</button>'
+                  : '<button type="button" class="planbtn" data-act="planb" data-id="'+p.base+'"><span class="k">¿Ocupada? Plan B</span>'+BX.n+'</button>';
+  h += '<div class="plan"><span class="k">La vez pasada'+(prev?" · "+dlabel(prev.d):"")+'</span><span>'+(prev ? describe(prev, ex) : "Todavía no hay registro")+'</span><span class="k" style="margin-top:4px">Hoy</span><span class="go '+sg.cls+'">'+sg.t+'</span>'+(ef?'<span class="ef">'+ef+'</span>':"")+'</div>';
   h += '<div class="sets">'; for(var i=0;i<p.sets;i++) h += setRow(p, i, entry, prev); h += '</div>';
   if(ex.eq!=="cardio" && !prev) h += '<div class="hint">Si hiciste lo que dice en gris, toca el check y listo. Si no, escribe el número real.</div>';
   var qq = encodeURIComponent(ex.q+" form");
@@ -874,7 +981,7 @@ function viewProgreso(){
   var rows = "";
   Object.keys(EX).forEach(function(id){
     var ex=EX[id], a=(state.log[id]||[]).filter(function(e){ return real(e).length; }); if(!a.length) return;
-    var vals = a.map(function(e){ return best(e, ex); }), f=vals[0], l=vals[vals.length-1], u = ex.eq==="cardio" ? "min" : (ex.time ? "s" : state.unit), dl=l-f;
+    var vals = a.map(function(e){ return best(e, ex); }), f=vals[0], l=vals[vals.length-1], u = ex.eq==="cardio" ? "min" : (ex.time ? "s" : (ex.bw ? "reps" : state.unit)), dl=l-f;
     rows += '<details class="lift"><summary><span><span class="nm">'+ex.n+'</span><span class="nums">'+(a.length>1 ? fmt(f)+" → "+fmt(l)+" "+u+' · <span class="delta'+(dl>0?" up":"")+'">'+(dl>0?"+":"")+fmt(dl)+'</span>' : fmt(l)+" "+u)+" · "+a.length+(a.length===1?" sesión":" sesiones")+'</span></span>'+spark(vals.slice(-12))+'</summary><ul class="hist">'
       +a.slice(-8).reverse().map(function(e){ return '<li><b>'+dlabel(e.d)+'</b>'+describe(e, ex)+'</li>'; }).join("")+'</ul></details>';
   });
@@ -939,6 +1046,7 @@ view.addEventListener("click", function(e){
   if(act==="goday"){ tab = "hoy"; selected = +b.getAttribute("data-k"); openEx = firstOpen(); draft = {}; render(); window.scrollTo(0,0); return; }
   if(act==="go"){ tab = b.getAttribute("data-tab"); render(); window.scrollTo(0,0); return; }
   if(act==="pick"){ selected = +b.getAttribute("data-k"); openEx = firstOpen(); draft = {}; render(); enter(); return; }
+  if(act==="planb"){ bOn[id] = !useB(id); openEx = bOn[id] ? EX[id].bid : id; justOpen = openEx; draft = {}; render(); return; }
   if(act==="open"){ openEx = openEx===id ? null : id; justOpen = openEx; render(); return; }
   if(act==="set"){
     var p = planItem(id); if(!p) return; var ex = p.ex, entry = todayEntry(id, true);
@@ -946,7 +1054,7 @@ view.addEventListener("click", function(e){
     if(entry.sets[i]){ entry.sets[i] = null; if(!real(entry).length) state.log[id] = entries(id).filter(function(x){ return x!==entry; }); persist(); render(); return; }
     var s;
     if(ex.eq==="cardio"){ s = { i:val(id,i,"i"), v:val(id,i,"v"), m:val(id,i,"m") }; if(!s.m){ fail(id,i,"m"); return; } }
-    else if(ex.time){ s = { r:val(id,i,"r") }; if(!s.r){ fail(id,i,"r"); return; } }
+    else if(ex.time || ex.bw){ s = { r:val(id,i,"r") }; if(!s.r){ fail(id,i,"r"); return; } }
     else {
       s = { w:val(id,i,"w"), r:val(id,i,"r") }; if(s.w==null){ fail(id,i,"w"); return; } if(!s.r){ fail(id,i,"r"); return; }
       var pw = best(prevEntry(id), ex);
